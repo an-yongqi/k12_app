@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-accounts {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>登录功能测试</h1>
+    
+    <div class="test-accounts">
+        <h3>测试账号：</h3>
+        <p>• student1 / 123456 (张三 - 初中三年级)</p>
+        <p>• student2 / 123456 (李四 - 初中二年级)</p>
+        <p>• student3 / 123456 (王五 - 初中一年级)</p>
+        <p>• testuser / 123456 (测试用户 - 初中一年级)</p>
+    </div>
+
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="username">用户名：</label>
+            <input type="text" id="username" name="username" value="student1" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">密码：</label>
+            <input type="password" id="password" name="password" value="123456" required>
+        </div>
+        
+        <button type="submit">登录</button>
+    </form>
+    
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                const response = await fetch(`/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password }),
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>登录成功！</h3>
+                        <p><strong>用户信息：</strong></p>
+                        <pre>${JSON.stringify(data.data, null, 2)}</pre>
+                        <p>Token已保存到 localStorage，可以正常使用应用了。</p>
+                    `;
+                    
+                    // 保存用户信息到localStorage（模拟前端应用行为）
+                    localStorage.setItem('user', JSON.stringify(data.data));
+                    
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <h3>登录失败</h3>
+                        <p><strong>错误信息：</strong> ${data.message}</p>
+                        <p><strong>状态码：</strong> ${response.status}</p>
+                    `;
+                }
+                
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>网络错误</h3>
+                    <p><strong>错误信息：</strong> ${error.message}</p>
+                    <p>请检查：</p>
+                    <ul>
+                        <li>服务器是否正在运行</li>
+                        <li>网络连接是否正常</li>
+                        <li>CORS设置是否正确</li>
+                    </ul>
+                `;
+            }
+        });
+        
+        // 页面加载时检查是否已有登录状态
+        window.addEventListener('load', function() {
+            const savedUser = localStorage.getItem('user');
+            if (savedUser) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `
+                    <h3>已登录状态</h3>
+                    <p><strong>当前用户：</strong></p>
+                    <pre>${JSON.stringify(JSON.parse(savedUser), null, 2)}</pre>
+                    <button onclick="logout()" style="background: #dc3545; margin-top: 10px;">退出登录</button>
+                `;
+            }
+        });
+        
+        function logout() {
+            localStorage.removeItem('user');
+            location.reload();
+        }
+    </script>
+</body>
+</html>
